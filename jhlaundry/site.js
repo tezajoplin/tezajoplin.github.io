@@ -19,30 +19,102 @@
   var form = document.getElementById("est");
   if (form) {
     var $ = function (id) { return document.getElementById(id); };
-    var selP = $("est-paket"), selL = $("est-layanan"), inKg = $("est-kg");
-    var oTot = $("est-total"), oDet = $("est-detail"), oNote = $("est-note"), oSub = $("est-sub"), oAnt = $("est-antar"), oBtn = $("est-wa");
-    var hitung = function () {
-      var p = PAKET[selP.value];
-      var tunggal = !p.t["Cuci Komplit"];                 // Cuci Kering dan Pakaian Bayi tidak punya jenis layanan
-      selL.disabled = tunggal;
-      var tarif = tunggal ? p.t[""] : p.t[selL.value];
-      var kg = parseFloat(String(inKg.value).replace(",", "."));
-      if (!(kg > 0)) { oTot.textContent = "Rp0"; oSub.textContent = "Rp0"; oAnt.textContent = "-"; oDet.textContent = "Isi berat cucian dulu"; oNote.textContent = ""; oBtn.href = wa("Halo JH Laundry, saya mau tanya laundry."); return; }
-      var ditagih = Math.max(kg, p.min);
-      var total = ditagih * tarif;
-      var nama = selP.value + (tunggal ? "" : " " + selL.value);
-      var gratis = kg >= 3;
-      oTot.textContent = oSub.textContent = rp(total);
-      oDet.textContent = ditagih.toLocaleString("id-ID") + " kg x " + rp(tarif);
-      oAnt.textContent = gratis ? "Gratis" : "Gratis mulai 3 kg";
-      var cat = [];
-      if (kg < p.min) cat.push("Paket ini minimal " + p.min + " kg, jadi dihitung " + p.min + " kg.");
-      if (gratis) cat.push("Gratis untuk area Paris 2 dan sekitarnya.");
-      cat.push("Harga akhir mengikuti timbangan.");
-      oNote.textContent = cat.join(" ");
-      oBtn.href = wa("Halo JH Laundry, saya mau minta jemput cucian.\nPaket: " + nama + (p.lama ? " (selesai " + p.lama + ")" : "") +
-        "\nPerkiraan berat: " + kg.toLocaleString("id-ID") + " kg\nEstimasi: " + rp(total) + "\nNama:\nAlamat:");
+    var boxK = $("est-kiloan"), boxS = $("est-barang"), oBaris = $("est-baris");
+    var oTot = $("est-total"), oNote = $("est-note"), oAnt = $("est-antar"), oBtn = $("est-wa");
+    var mkEl = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+    /* Barang satuan dibaca dari daftar harga di halaman, jadi harga cukup diubah di satu tempat.
+       Harga rentang (boneka) tidak bisa dihitung, jadi tidak ikut. */
+    var barang = [], grup = [];
+    var angka = function (s) { return parseInt(s.replace(/\./g, ""), 10); };
+    var daftar = function (judul, items) {
+      grup.push({ judul: judul, ids: items.map(function (it) { return barang.push(it) - 1; }) });
     };
+    var ukuran = [].slice.call(document.querySelectorAll("#satuan thead th")).slice(1).map(function (e) { return e.textContent; });
+    var sprei = [];
+    document.querySelectorAll("#satuan tbody tr").forEach(function (tr) {
+      tr.querySelectorAll("td").forEach(function (td, i) { sprei.push({ nama: tr.querySelector("th").textContent + " " + ukuran[i], harga: angka(td.textContent) }); });
+    });
+    daftar("Sprei dan bedcover", sprei);
+    document.querySelectorAll("#satuan .daftar section").forEach(function (sec) {
+      var items = [];
+      sec.querySelectorAll("li").forEach(function (li) {
+        var h = li.querySelector("b").textContent;
+        if (/^[\d.]+$/.test(h)) items.push({ nama: li.querySelector("span").textContent, harga: angka(h) });
+      });
+      daftar(sec.querySelector("h3").textContent, items);
+    });
+
+    var baru = function (tpl, box) {
+      var row = $(tpl).content.firstElementChild.cloneNode(true);
+      row.querySelector(".hapus").addEventListener("click", function () {
+        var next = row.previousElementSibling || row.nextElementSibling;
+        row.remove(); rapikan(); hitung();
+        var f = next && next.querySelector("select"); (f || $(box === boxK ? "est-add-kilo" : "est-add-satuan")).focus();
+      });
+      box.appendChild(row); return row;
+    };
+    var barisKilo = function (kg) { var r = baru("tpl-kilo", boxK); r.querySelector(".kg").value = kg; return r; };
+    var barisSatuan = function () {
+      var r = baru("tpl-satuan", boxS), sel = r.querySelector(".item"), n = r.querySelector(".n");
+      grup.forEach(function (g) {
+        var og = document.createElement("optgroup"); og.label = g.judul;
+        g.ids.forEach(function (id) { var o = mkEl("option", "", barang[id].nama + " (" + rp(barang[id].harga) + ")"); o.value = id; og.appendChild(o); });
+        sel.appendChild(og);
+      });
+      var geser = function (d) { n.value = Math.max(1, (parseInt(n.value, 10) || 0) + d); hitung(); };
+      r.querySelector(".kurang").addEventListener("click", function () { geser(-1); });
+      r.querySelector(".lebih").addEventListener("click", function () { geser(1); });
+      return r;
+    };
+    /* Tombol Hapus hanya muncul kalau ada lebih dari satu baris di kelompoknya. */
+    var rapikan = function () {
+      [boxK, boxS].forEach(function (box) {
+        box.querySelectorAll(".hapus").forEach(function (b) { b.hidden = box.children.length < 2; });
+      });
+    };
+
+    var hitung = function () {
+      var kiloan = 0, satuan = 0, berat = 0, psnK = [], psnS = [], cat = [];
+      oBaris.textContent = "";
+      var tulis = function (kiri, kanan) { var ln = mkEl("div", "ln"); ln.appendChild(mkEl("span", "", kiri)); ln.appendChild(mkEl("b", "", kanan)); oBaris.appendChild(ln); };
+      boxK.querySelectorAll(".kilo").forEach(function (r) {
+        var sp = r.querySelector(".p").value, p = PAKET[sp], selL = r.querySelector(".l");
+        var tunggal = !p.t["Cuci Komplit"];                 // Cuci Kering dan Pakaian Bayi tidak punya jenis layanan
+        selL.disabled = tunggal;
+        var kg = parseFloat(r.querySelector(".kg").value.replace(",", "."));
+        if (!(kg > 0)) return;
+        var ditagih = Math.max(kg, p.min), tarif = tunggal ? p.t[""] : p.t[selL.value], h = ditagih * tarif;
+        var nama = sp + (tunggal ? "" : " " + selL.value);
+        kiloan += h; berat += kg;
+        tulis(nama + ", " + ditagih.toLocaleString("id-ID") + " kg", rp(h));
+        psnK.push("- " + nama + (p.lama ? " (selesai " + p.lama + ")" : "") + ", " + kg.toLocaleString("id-ID") + " kg: " + rp(h));
+        if (kg < p.min) cat.push(sp + " minimal " + p.min + " kg, jadi dihitung " + p.min + " kg.");
+      });
+      boxS.querySelectorAll(".sat").forEach(function (r) {
+        var id = r.querySelector(".item").value, n = parseInt(r.querySelector(".n").value, 10);
+        if (id === "" || !(n > 0)) return;
+        var it = barang[+id], h = n * it.harga;
+        satuan += h; tulis(n + " x " + it.nama, rp(h)); psnS.push("- " + n + " x " + it.nama + ": " + rp(h));
+      });
+      var total = kiloan + satuan;
+      oTot.textContent = rp(total);
+      if (!total) { oAnt.textContent = "-"; oNote.textContent = "Isi berat cucian atau pilih barang satuan."; oBtn.href = wa("Halo JH Laundry, saya mau tanya laundry."); return; }
+      var gratis = berat >= 3;
+      oAnt.textContent = gratis ? "Gratis" : (berat ? "Gratis mulai 3 kg" : "Tanya lewat WhatsApp");
+      if (gratis) cat.push("Gratis untuk area Paris 2 dan sekitarnya.");
+      if (satuan) cat.push("Waktu selesai barang satuan kami kabari lewat WhatsApp.");
+      cat.push("Harga akhir mengikuti " + (berat ? "timbangan." : "pengecekan barang."));
+      oNote.textContent = cat.join(" ");
+      var pesan = "Halo JH Laundry, saya mau minta jemput cucian.";
+      if (psnK.length) pesan += "\nKiloan:\n" + psnK.join("\n");
+      if (psnS.length) pesan += "\nSatuan:\n" + psnS.join("\n");
+      oBtn.href = wa(pesan + "\nEstimasi total: " + rp(total) + "\nNama:\nAlamat:");
+    };
+
+    barisKilo("5"); barisSatuan(); rapikan();
+    $("est-add-kilo").addEventListener("click", function () { var r = barisKilo(""); rapikan(); hitung(); r.querySelector(".p").focus(); });
+    $("est-add-satuan").addEventListener("click", function () { var r = barisSatuan(); rapikan(); hitung(); r.querySelector(".item").focus(); });
     ["input", "change"].forEach(function (ev) { form.addEventListener(ev, hitung); });
     form.addEventListener("submit", function (e) { e.preventDefault(); });
     hitung();

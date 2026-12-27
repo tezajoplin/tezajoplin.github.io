@@ -345,3 +345,33 @@ p{margin:0}
   .khusus .rp{font-size:2rem}
   .arti{gap:.8rem 1rem;font-size:.92rem;line-height:1.45}
 }
+
+/* kalkulator: baris kiloan dan satuan */
+.est [hidden]{display:none}
+.est>div{min-width:0}
+.est fieldset{border:0;padding:0;margin:1.8rem 0 0;min-width:0}
+.est legend{font:800 1.25rem var(--display);color:var(--navy);padding:0;margin-bottom:.8rem}
+.est .baris{display:grid;gap:.6rem .7rem;padding-bottom:.9rem;margin-bottom:.9rem;border-bottom:1px solid rgba(38,61,146,.2)}
+.est .kilo{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) 5.5rem}
+.est .sat{grid-template-columns:minmax(0,1fr) auto}
+.est .baris label{margin:0;font-size:.95rem;min-width:0}
+.est .baris select,.est .baris input{margin-top:.3rem;height:52px;padding-top:0;padding-bottom:0;font-size:1rem}
+.est .baris select{padding-right:2rem;background-position:right .75rem center;text-overflow:ellipsis}
+.est .baris input{padding-left:.6rem;padding-right:.6rem}
+.est .jml{display:flex;align-items:center;gap:.3rem;margin-top:.3rem}
+.est .jml input{width:3.2rem;margin:0;text-align:center}
+.est .jml button{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--navy);background:#fff;color:var(--navy);font:700 1.25rem/1 var(--body);cursor:pointer}
+.est .hapus{grid-column:1/-1;justify-self:end;border:0;background:none;padding:.4rem 0;color:var(--muted);font:600 .95rem var(--body);text-decoration:underline;cursor:pointer}
+.est .tambah{width:100%;min-height:48px;border:2px dashed var(--navy);border-radius:12px;background:transparent;color:var(--navy);font:700 1rem var(--body);cursor:pointer}
+.est .tambah:hover{background:#fff}
+@media (max-width:620px){
+  .est .kilo{grid-template-columns:minmax(0,1fr) 5.5rem}
+  .est .kilo label:first-child{grid-column:1/-1}
+}
+.est .btn{margin-top:0}
+@media (max-width:620px){
+  .est .sat{grid-template-columns:minmax(0,1fr)}
+  .est .kilo{grid-template-columns:minmax(0,1fr) 4.5rem}
+  .est .baris select{padding-left:.75rem}
+}
+@media (max-width:360px){ .est .kilo label{grid-column:1/-1} }

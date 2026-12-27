@@ -153,17 +153,32 @@
     <form class="est" id="est" aria-labelledby="est-h" novalidate>
       <div>
         <h3 id="est-h">Hitung biaya cucian kamu</h3>
-        <div class="grid">
-          <div><label for="est-paket">Paket</label>
-            <select id="est-paket"><option>Reguler</option><option>1 Hari</option><option>Kilat 12 Jam</option><option>Kilat 5 Jam</option><option>Cuci Kering</option><option>Pakaian Bayi</option></select></div>
-          <div><label for="est-layanan">Layanan</label>
-            <select id="est-layanan"><option>Cuci Komplit</option><option>Cuci Lipat</option><option>Setrika Wangi</option></select></div>
-          <div class="kg"><label for="est-kg">Perkiraan berat (kg)</label>
-            <input id="est-kg" type="text" inputmode="decimal" value="5" autocomplete="off"></div>
-        </div>
+        <fieldset><legend>Kiloan</legend>
+          <div id="est-kiloan"></div>
+          <button type="button" class="tambah" id="est-add-kilo">+ Tambah paket kiloan</button>
+        </fieldset>
+        <fieldset><legend>Satuan</legend>
+          <div id="est-barang"></div>
+          <button type="button" class="tambah" id="est-add-satuan">+ Tambah barang satuan</button>
+        </fieldset>
+        <template id="tpl-kilo">
+          <div class="baris kilo">
+            <label>Paket<select class="p"><option>Reguler</option><option>1 Hari</option><option>Kilat 12 Jam</option><option>Kilat 5 Jam</option><option>Cuci Kering</option><option>Pakaian Bayi</option></select></label>
+            <label>Layanan<select class="l"><option>Cuci Komplit</option><option>Cuci Lipat</option><option>Setrika Wangi</option></select></label>
+            <label>Berat (kg)<input class="kg" type="text" inputmode="decimal" autocomplete="off"></label>
+            <button type="button" class="hapus">Hapus</button>
+          </div>
+        </template>
+        <template id="tpl-satuan">
+          <div class="baris sat">
+            <label class="b">Barang<select class="item"><option value="">Pilih jas, bedcover, dll.</option></select></label>
+            <label>Jumlah<span class="jml"><button type="button" class="kurang" aria-label="Kurangi jumlah">−</button><input class="n" type="text" inputmode="numeric" value="1" autocomplete="off"><button type="button" class="lebih" aria-label="Tambah jumlah">+</button></span></label>
+            <button type="button" class="hapus">Hapus</button>
+          </div>
+        </template>
       </div>
       <div class="out" aria-live="polite">
-        <div class="ln"><span id="est-detail">5 kg x Rp7.000</span><b id="est-sub">Rp35.000</b></div>
+        <div id="est-baris"></div>
         <div class="ln"><span>Antar jemput</span><b id="est-antar">Gratis</b></div>
         <div class="tot" id="est-total">Rp35.000</div>
         <p class="note" id="est-note">Gratis untuk area Paris 2 dan sekitarnya. Harga akhir mengikuti timbangan.</p>
